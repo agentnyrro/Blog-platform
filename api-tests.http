@@ -1,0 +1,69 @@
+### Lista: 200
+GET http://localhost:3000/api/blogi
+Accept: application/json
+
+### Jeden: 200 lub 404
+GET http://localhost:3000/api/blogi/1
+Accept: application/json
+
+### Błędne ID: 404
+GET http://localhost:3000/api/blogi/999999
+Accept: application/json
+
+### Niepoprawne ID: 400
+GET http://localhost:3000/api/blogi/abc
+Accept: application/json
+
+### Dodawanie bez sesji: 401
+POST http://localhost:3000/api/blogi
+Content-Type: application/json
+
+{
+  "tytul": "Wpis bez logowania", "tresc": "Nie powinien się zapisać.",
+  "status": 1
+}
+
+### Sesja użytkownika
+POST http://localhost:3000/logowanie
+Content-Type: application/x-www-form-urlencoded
+
+login=piotrek&haslo=TU_WPISZ_WLASNE_HASLO
+
+### Dodawanie: 201
+POST http://localhost:3000/api/blogi
+Content-Type: application/json
+
+{
+  "tytul": "Nowy blog", "tresc": "Blog dodany przez REST API.",
+  "status": 1
+}
+
+### Aktualizacja: wstaw ID z POST
+PUT http://localhost:3000/api/blogi/7
+Content-Type: application/json
+
+{
+  "tytul": "Nowy blog poprawiony", "tresc": "Treść po edycji.",
+  "status": 1
+}
+
+### Niepoprawne dane: 400
+POST http://localhost:3000/api/blogi
+Content-Type: application/json
+
+{
+  "tytul": "", "tresc": "Pusty tytuł",
+  "status": 5
+}
+
+### Edycja cudzego bloga: 403
+PUT http://localhost:3000/api/blogi/1
+Content-Type: application/json
+
+{
+  "tytul": "Cudzy blog", "tresc": "Nie powinno się udać.",
+  "status": 1
+}
+
+### Wylogowanie
+POST http://localhost:3000/wyloguj
