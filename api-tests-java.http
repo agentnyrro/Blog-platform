@@ -1,0 +1,59 @@
+# Adres aplikacji Java. Zmień, jeśli w Tomcat → Deployment masz inny Application context.
+@java = http://localhost:8080/ti_war_exploded
+
+### Java / lista
+GET {{java}}/api/blogi
+
+### Express / lista (ten sam JSON co Java)
+GET http://localhost:3000/api/blogi
+
+### Java / jeden rekord
+GET {{java}}/api/blogi/1
+
+### Błędne ID: 404
+GET {{java}}/api/blogi/999999
+
+### Komentarze bloga
+GET {{java}}/api/blogi/1/komentarze
+
+### Filtry, sortowanie i stronicowanie (nagłówek X-Total-Count = liczba wszystkich wyników)
+GET {{java}}/api/blogi?tag=podroze&dataOd=2026-11-01&sortuj=tytul&kolejnosc=rosnaco&strona=1&liczba=2
+
+### Niepoprawny parametr: 400
+GET {{java}}/api/blogi?sortuj=cos
+
+### Java / dodawanie bez sesji: 401
+POST {{java}}/api/blogi
+Content-Type: application/json
+
+{"tytul": "Bez logowania", "wstep": "", "tresc": "Nie zapisze się.", "status": 1, "tagi": []}
+
+### Java / logowanie — cookies dla localhost:8080
+POST {{java}}/logowanie
+Content-Type: application/x-www-form-urlencoded
+
+login=piotrek&haslo=TU_WPISZ_WLASNE_HASLO
+
+### Java / dodawanie (201)
+POST {{java}}/api/blogi
+Content-Type: application/json
+
+{"tytul": "Wprowadzenie do sieci", "wstep": "Podstawy TCP/IP.", "tresc": "Model warstwowy i porty.", "status": 1, "tagi": ["java"]}
+
+### Java / aktualizacja (wstaw ID z POST)
+PUT {{java}}/api/blogi/9
+Content-Type: application/json
+
+{"tytul": "Wprowadzenie do sieci 2", "wstep": "Podstawy TCP/IP.", "tresc": "Model warstwowy, porty i DNS.", "status": 1, "tagi": ["java", "sqlite"]}
+
+### Java / niepoprawne dane: 400
+POST {{java}}/api/blogi
+Content-Type: application/json
+
+{"tytul": "", "wstep": "", "tresc": "Pusty tytuł", "status": 5, "tagi": []}
+
+### Java / edycja cudzego bloga: 403
+PUT {{java}}/api/blogi/1
+Content-Type: application/json
+
+{"tytul": "Cudzy blog", "wstep": "", "tresc": "Nie powinno się udać.", "status": 1, "tagi": []}
