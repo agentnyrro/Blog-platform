@@ -26,7 +26,7 @@ public class HomeServlet extends HttpServlet {
 
                 <p>Zalogowano jako: <strong>%1$s</strong></p>
 
-                <p><a href="%2$s/blogi">Przeglądaj blogi</a></p>
+                <p><a href="%2$s/blogi">Przeglądaj blogi</a> | <a href="%2$s/autorzy">Autorzy</a></p>
 
                 <form method="post" action="%2$s/wyloguj">
                     <button type="submit">Wyloguj</button>
@@ -45,6 +45,8 @@ public class HomeServlet extends HttpServlet {
                     <a href="%1$s/rejestracja">Rejestracja</a>
                     |
                     <a href="%1$s/blogi">Przeglądaj blogi</a>
+                    |
+                    <a href="%1$s/autorzy">Autorzy</a>
                 </nav>
                 """.formatted(path);
         }
