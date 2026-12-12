@@ -22,6 +22,15 @@ GET {{java}}/api/blogi?tag=podroze&dataOd=2026-11-01&sortuj=tytul&kolejnosc=rosn
 ### Niepoprawny parametr: 400
 GET {{java}}/api/blogi?sortuj=cos
 
+### Tagi i blogi z tagiem
+GET {{java}}/api/tagi/4/blogi
+
+### Użytkownicy wyszukani po nazwie
+GET {{java}}/api/uzytkownicy?nazwa=Gucwa
+
+### Blogi użytkownika
+GET {{java}}/api/uzytkownicy/3/blogi
+
 ### Java / dodawanie bez sesji: 401
 POST {{java}}/api/blogi
 Content-Type: application/json
@@ -33,6 +42,9 @@ POST {{java}}/logowanie
 Content-Type: application/x-www-form-urlencoded
 
 login=piotrek&haslo=TU_WPISZ_WLASNE_HASLO
+
+### Kto jest zalogowany (200 albo 401)
+GET {{java}}/api/ja
 
 ### Java / dodawanie (201)
 POST {{java}}/api/blogi

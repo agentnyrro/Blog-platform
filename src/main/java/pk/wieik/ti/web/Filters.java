@@ -1,6 +1,8 @@
 package pk.wieik.ti.web;
 
 import jakarta.servlet.http.HttpServletRequest;
+import pk.wieik.ti.repository.AuthorRepository;
+import pk.wieik.ti.repository.AuthorRepository.AuthorFilter;
 import pk.wieik.ti.repository.BlogApiRepository;
 import pk.wieik.ti.repository.BlogApiRepository.BlogFilter;
 
@@ -13,6 +15,7 @@ public final class Filters {
     public static final int MAX_PAGE_SIZE = 100;
 
     private static final Set<String> BLOG_DESC_BY_DEFAULT = Set.of("dataPublikacji", "liczbaKomentarzy");
+    private static final Set<String> AUTHOR_ASC_BY_DEFAULT = Set.of("nazwa");
 
     private Filters() {}
 
@@ -37,6 +40,28 @@ public final class Filters {
             tagId, autorId != null ? autorId : positive(request, "autor"),
             dataOd, dataDo, sortuj,
             descending(request, BLOG_DESC_BY_DEFAULT.contains(sortuj)),
+            page(request), pageSize(request)
+        );
+    }
+
+    public static AuthorFilter authors(HttpServletRequest request) {
+        String sortuj = text(request, "sortuj");
+        if (sortuj == null) sortuj = "nazwa";
+        if (!AuthorRepository.isSortColumn(sortuj)) {
+            throw new IllegalArgumentException(
+                "Parametr sortuj: dozwolone wartości to nazwa, liczbaBlogow, liczbaObserwujacych, dataRejestracji");
+        }
+        String minBlogow = text(request, "minBlogow");
+        Integer min = null;
+        if (minBlogow != null) {
+            if (!minBlogow.matches("[0-9]{1,6}")) {
+                throw new IllegalArgumentException("Parametr minBlogow musi być liczbą nieujemną");
+            }
+            min = Integer.parseInt(minBlogow);
+        }
+        return new AuthorFilter(
+            text(request, "nazwa"), min, sortuj,
+            descending(request, !AUTHOR_ASC_BY_DEFAULT.contains(sortuj)),
             page(request), pageSize(request)
         );
     }
