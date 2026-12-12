@@ -19,8 +19,8 @@ POST http://localhost:3000/api/blogi
 Content-Type: application/json
 
 {
-  "tytul": "Wpis bez logowania", "tresc": "Nie powinien się zapisać.",
-  "status": 1
+  "tytul": "Wpis bez logowania", "wstep": "", "tresc": "Nie powinien się zapisać.",
+  "status": 1, "tagi": []
 }
 
 ### Sesja użytkownika
@@ -34,17 +34,17 @@ POST http://localhost:3000/api/blogi
 Content-Type: application/json
 
 {
-  "tytul": "Nowy blog", "tresc": "Blog dodany przez REST API.",
-  "status": 1
+  "tytul": "Nowy blog", "wstep": "Krótki wstęp.", "tresc": "Blog dodany przez REST API.",
+  "status": 1, "tagi": ["java", "sqlite"]
 }
 
 ### Aktualizacja: wstaw ID z POST
-PUT http://localhost:3000/api/blogi/7
+PUT http://localhost:3000/api/blogi/9
 Content-Type: application/json
 
 {
-  "tytul": "Nowy blog poprawiony", "tresc": "Treść po edycji.",
-  "status": 1
+  "tytul": "Nowy blog poprawiony", "wstep": "Nowy wstęp.", "tresc": "Treść po edycji.",
+  "status": 1, "tagi": ["java"]
 }
 
 ### Niepoprawne dane: 400
@@ -52,8 +52,17 @@ POST http://localhost:3000/api/blogi
 Content-Type: application/json
 
 {
-  "tytul": "", "tresc": "Pusty tytuł",
-  "status": 5
+  "tytul": "", "wstep": "", "tresc": "Pusty tytuł",
+  "status": 5, "tagi": []
+}
+
+### Nieznany tag: 400
+POST http://localhost:3000/api/blogi
+Content-Type: application/json
+
+{
+  "tytul": "Blog z nieistniejącym tagiem", "wstep": "", "tresc": "Treść",
+  "status": 1, "tagi": ["nie-ma-takiego"]
 }
 
 ### Edycja cudzego bloga: 403
@@ -61,8 +70,8 @@ PUT http://localhost:3000/api/blogi/1
 Content-Type: application/json
 
 {
-  "tytul": "Cudzy blog", "tresc": "Nie powinno się udać.",
-  "status": 1
+  "tytul": "Cudzy blog", "wstep": "", "tresc": "Nie powinno się udać.",
+  "status": 1, "tagi": []
 }
 
 ### Wylogowanie

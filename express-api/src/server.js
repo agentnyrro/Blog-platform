@@ -5,7 +5,7 @@ const { createInitialAdmin, findUser } = require('./users');
 const { verifyPassword } = require('./passwords');
 const blogs = require('./blogs');
 
-const FIELDS = ['tytul', 'tresc', 'status'];
+const FIELDS = ['tytul', 'wstep', 'tresc', 'status', 'tagi'];
 const PORT = Number(process.env.PORT || 3000);
 
 function positiveId(value) {
@@ -28,16 +28,37 @@ function validInput(body) {
       body.tytul.trim().length < 1 || body.tytul.trim().length > 200) {
     return { error: 'Pole tytul musi mieć 1-200 znaków' };
   }
-  if (typeof body.tresc !== 'string' || body.tresc.trim().length < 1) {
-    return { error: 'Pole tresc nie może być puste' };
+  if (typeof body.wstep !== 'string' || body.wstep.trim().length > 500) {
+    return { error: 'Pole wstep musi mieć 0-500 znaków' };
+  }
+  if (typeof body.tresc !== 'string' ||
+      body.tresc.trim().length < 1 || body.tresc.trim().length > 10000) {
+    return { error: 'Pole tresc musi mieć 1-10000 znaków' };
   }
   if (body.status !== 0 && body.status !== 1) {
     return { error: 'Pole status musi mieć wartość 0 (szkic) albo 1 (opublikowany)' };
   }
+  if (!Array.isArray(body.tagi) ||
+      !body.tagi.every(tag => typeof tag === 'string' && tag.trim().length > 0)) {
+    return { error: 'Pole tagi musi być tablicą niepustych nazw tagów' };
+  }
+  const tagi = [];
+  for (const tag of body.tagi.map(t => t.trim())) {
+    if (!tagi.some(t => t.toLowerCase() === tag.toLowerCase())) tagi.push(tag);
+  }
+  if (tagi.length > 10) {
+    return { error: 'Blog może mieć najwyżej 10 tagów' };
+  }
+  const missing = blogs.findMissingTag(tagi);
+  if (missing) {
+    return { error: 'Nieznany tag: ' + missing };
+  }
   return { value: {
     tytul: body.tytul.trim(),
+    wstep: body.wstep.trim(),
     tresc: body.tresc.trim(),
-    status: body.status
+    status: body.status,
+    tagi
   }};
 }
 

@@ -3,10 +3,12 @@ const { db } = require('./database');
 const SELECT_BLOGS = `
   SELECT b.id, b.autor_id AS autorId,
          u.login AS autor,
-         b.tytul, b.tresc, b.status,
+         COALESCE(u.nazwa_wyswietlana, u.login) AS autorNazwa,
+         b.tytul, b.wstep, b.tresc, b.status,
          b.data_utworzenia AS dataUtworzenia,
+         b.data_publikacji AS dataPublikacji,
          b.data_aktualizacji AS dataAktualizacji,
-         (SELECT json_group_array(t.nazwa)
+         (SELECT json_group_array(t.nazwa ORDER BY t.nazwa)
             FROM blogi_tagi bt JOIN tagi t ON t.id = bt.tag_id
            WHERE bt.blog_id = b.id) AS tagi,
          (SELECT COUNT(*) FROM komentarze k
@@ -20,25 +22,58 @@ function toBlog(row) {
 }
 
 function findAll() {
-  return db.prepare(SELECT_BLOGS + ' WHERE b.status = 1 ORDER BY b.id').all().map(toBlog);
+  return db.prepare(SELECT_BLOGS + `
+    WHERE b.status = 1 ORDER BY b.data_publikacji DESC, b.id DESC
+  `).all().map(toBlog);
 }
 function findById(id) {
   return toBlog(db.prepare(SELECT_BLOGS + ' WHERE b.id = ?').get(id));
 }
+function findMissingTag(names) {
+  const find = db.prepare('SELECT id FROM tagi WHERE nazwa = ?');
+  return names.find(name => !find.get(name));
+}
+function saveTags(id, names) {
+  db.prepare('DELETE FROM blogi_tagi WHERE blog_id = ?').run(id);
+  const insert = db.prepare(`
+    INSERT OR IGNORE INTO blogi_tagi (blog_id, tag_id)
+    SELECT ?, id FROM tagi WHERE nazwa = ?
+  `);
+  for (const name of names) insert.run(id, name);
+}
+function inTransaction(work) {
+  db.exec('BEGIN');
+  try {
+    const result = work();
+    db.exec('COMMIT');
+    return result;
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
 function createBlog(autorId, blog) {
-  const result = db.prepare(`
-    INSERT INTO blogi (autor_id, tytul, tresc, status)
-    VALUES (?, ?, ?, ?)
-  `).run(autorId, blog.tytul, blog.tresc, blog.status);
-  return Number(result.lastInsertRowid);
+  return inTransaction(() => {
+    const result = db.prepare(`
+      INSERT INTO blogi (autor_id, tytul, wstep, tresc, status, data_publikacji)
+      VALUES (?, ?, ?, ?, ?, CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP END)
+    `).run(autorId, blog.tytul, blog.wstep, blog.tresc, blog.status, blog.status);
+    const id = Number(result.lastInsertRowid);
+    saveTags(id, blog.tagi);
+    return id;
+  });
 }
 function updateBlog(id, blog) {
-  const result = db.prepare(`
-    UPDATE blogi
-       SET tytul = ?, tresc = ?, status = ?,
-           data_aktualizacji = CURRENT_TIMESTAMP
-     WHERE id = ?
-  `).run(blog.tytul, blog.tresc, blog.status, id);
-  return result.changes > 0;
+  return inTransaction(() => {
+    const result = db.prepare(`
+      UPDATE blogi
+         SET tytul = ?, wstep = ?, tresc = ?, status = ?,
+             data_publikacji = COALESCE(data_publikacji, CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP END),
+             data_aktualizacji = CURRENT_TIMESTAMP
+       WHERE id = ?
+    `).run(blog.tytul, blog.wstep, blog.tresc, blog.status, blog.status, id);
+    if (result.changes > 0) saveTags(id, blog.tagi);
+    return result.changes > 0;
+  });
 }
-module.exports = { findAll, findById, createBlog, updateBlog };
+module.exports = { findAll, findById, findMissingTag, createBlog, updateBlog };
