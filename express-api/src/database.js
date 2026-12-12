@@ -26,14 +26,24 @@ function initializeDatabase() {
       login TEXT NOT NULL UNIQUE COLLATE NOCASE,
       haslo TEXT NOT NULL,
       uprawnienia INTEGER NOT NULL DEFAULT 0
-        CHECK (uprawnienia IN (0, 1, 2))
+        CHECK (uprawnienia IN (0, 1, 2)),
+      email TEXT UNIQUE COLLATE NOCASE,
+      nazwa_wyswietlana TEXT,
+      opis TEXT NOT NULL DEFAULT '',
+      motyw TEXT NOT NULL DEFAULT 'jasny'
+        CHECK (motyw IN ('jasny', 'ciemny')),
+      data_rejestracji TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      blokada_do TEXT,
+      powod_blokady TEXT
     );
     CREATE TABLE IF NOT EXISTS blogi (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       autor_id INTEGER NOT NULL,
       tytul TEXT NOT NULL,
+      wstep TEXT NOT NULL DEFAULT '',
       tresc TEXT NOT NULL,
       data_utworzenia TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      data_publikacji TEXT,
       data_aktualizacji TEXT,
       status INTEGER NOT NULL DEFAULT 0
         CHECK (status IN (0, 1, 2)),
@@ -91,8 +101,32 @@ function initializeDatabase() {
       FOREIGN KEY (komentarz_id) REFERENCES komentarze(id)
         ON DELETE CASCADE
     );
+    CREATE TABLE IF NOT EXISTS obserwowani (
+      obserwujacy_id INTEGER NOT NULL,
+      obserwowany_id INTEGER NOT NULL,
+      data_utworzenia TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (obserwujacy_id, obserwowany_id),
+      CHECK (obserwujacy_id <> obserwowany_id),
+      FOREIGN KEY (obserwujacy_id) REFERENCES uzytkownicy(id)
+        ON DELETE CASCADE,
+      FOREIGN KEY (obserwowany_id) REFERENCES uzytkownicy(id)
+        ON DELETE CASCADE
+    );
+    CREATE TABLE IF NOT EXISTS wnioski (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      uzytkownik_id INTEGER NOT NULL,
+      tresc TEXT NOT NULL,
+      data_utworzenia TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      status INTEGER NOT NULL DEFAULT 0
+        CHECK (status IN (0, 1, 2)),
+      FOREIGN KEY (uzytkownik_id) REFERENCES uzytkownicy(id)
+        ON DELETE CASCADE
+    );
     CREATE INDEX IF NOT EXISTS idx_blogi_autor ON blogi(autor_id);
     CREATE INDEX IF NOT EXISTS idx_blogi_status ON blogi(status);
+    CREATE INDEX IF NOT EXISTS idx_blogi_data_publikacji ON blogi(data_publikacji);
+    CREATE INDEX IF NOT EXISTS idx_obserwowani_obserwowany ON obserwowani(obserwowany_id);
+    CREATE INDEX IF NOT EXISTS idx_wnioski_status ON wnioski(status);
     CREATE INDEX IF NOT EXISTS idx_komentarze_blog ON komentarze(blog_id);
     CREATE INDEX IF NOT EXISTS idx_komentarze_autor ON komentarze(autor_id);
     CREATE INDEX IF NOT EXISTS idx_komentarze_nadrzedny ON komentarze(komentarz_nadrzedny_id);
