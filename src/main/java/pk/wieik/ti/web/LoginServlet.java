@@ -5,7 +5,6 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import pk.wieik.ti.repository.UserRepository;
 
 import java.io.IOException;
@@ -32,15 +31,13 @@ public class LoginServlet extends HttpServlet {
                 form(request, response, "Nieprawidłowy login lub hasło.");
                 return;
             }
+            if (user.get().zablokowany()) {
+                Auth.endSession(request);
+                form(request, response, Auth.banMessage(user.get()) + ".");
+                return;
+            }
 
-            // Usunięcie poprzedniej sesji zapobiega utrwaleniu jej identyfikatora.
-            HttpSession previous = request.getSession(false);
-            if (previous != null) previous.invalidate();
-            HttpSession session = request.getSession(true);
-            session.setAttribute("userId", user.get().id());
-            session.setAttribute("login", user.get().login());
-            session.setAttribute("uprawnienia", user.get().uprawnienia());
-            session.setMaxInactiveInterval(20 * 60);
+            Auth.startSession(request, user.get());
             response.sendRedirect(request.getContextPath() + "/blogi");
         } catch (SQLException ex) {
             throw new ServletException("Błąd bazy podczas logowania", ex);

@@ -3,7 +3,9 @@ const { hashPassword } = require('./passwords');
 
 function findUser(login) {
   return db.prepare(`
-    SELECT id, login, haslo, uprawnienia
+    SELECT id, login, haslo, uprawnienia,
+           CASE WHEN blokada_do > datetime('now') THEN blokada_do END AS blokadaDo,
+           CASE WHEN blokada_do > datetime('now') THEN powod_blokady END AS powodBlokady
     FROM uzytkownicy WHERE login = ?
   `).get(login);
 }

@@ -1,0 +1,1 @@
+UPDATE uzytkownicy SET uprawnienia = 2 WHERE login = 'test';

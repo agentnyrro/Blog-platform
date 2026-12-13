@@ -122,6 +122,18 @@ function initializeDatabase() {
       FOREIGN KEY (uzytkownik_id) REFERENCES uzytkownicy(id)
         ON DELETE CASCADE
     );
+    CREATE TABLE IF NOT EXISTS obserwowane_tagi (
+      uzytkownik_id INTEGER NOT NULL,
+      tag_id INTEGER NOT NULL,
+      data_utworzenia TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (uzytkownik_id, tag_id),
+      FOREIGN KEY (uzytkownik_id) REFERENCES uzytkownicy(id)
+        ON DELETE CASCADE,
+      FOREIGN KEY (tag_id) REFERENCES tagi(id)
+        ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_obserwowane_tagi_tag ON obserwowane_tagi(tag_id);
+    CREATE INDEX IF NOT EXISTS idx_wnioski_uzytkownik ON wnioski(uzytkownik_id);
     CREATE INDEX IF NOT EXISTS idx_blogi_autor ON blogi(autor_id);
     CREATE INDEX IF NOT EXISTS idx_blogi_status ON blogi(status);
     CREATE INDEX IF NOT EXISTS idx_blogi_data_publikacji ON blogi(data_publikacji);
