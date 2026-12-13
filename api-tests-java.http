@@ -69,3 +69,134 @@ PUT {{java}}/api/blogi/1
 Content-Type: application/json
 
 {"tytul": "Cudzy blog", "wstep": "", "tresc": "Nie powinno się udać.", "status": 1, "tagi": []}
+
+
+###############################################################################
+# Logowanie JSON, komentarze, obserwowanie, zgłoszenia (zwykły użytkownik)
+###############################################################################
+
+### Logowanie JSON: 200 (401 zły login/hasło, 403 konto zablokowane)
+POST {{java}}/api/sesja
+Content-Type: application/json
+
+{"login": "test", "haslo": "TU_WPISZ_WLASNE_HASLO"}
+
+### Kto jest zalogowany i kogo obserwuje
+GET {{java}}/api/ja
+
+### Dodanie komentarza: 201
+POST {{java}}/api/blogi/1/komentarze
+Content-Type: application/json
+
+{"tresc": "Komentarz dodany przez REST API."}
+
+### Odpowiedź na komentarz (wstaw ID komentarza z tego samego bloga): 201
+POST {{java}}/api/blogi/1/komentarze
+Content-Type: application/json
+
+{"tresc": "Odpowiedź przez REST API.", "komentarzNadrzednyId": 1}
+
+### Pusty komentarz: 400
+POST {{java}}/api/blogi/1/komentarze
+Content-Type: application/json
+
+{"tresc": "   "}
+
+### Usunięcie własnego komentarza (wstaw ID z POST): 204; cudzy: 403
+DELETE {{java}}/api/komentarze/9
+
+### Obserwuj autora o ID 3: 204
+PUT {{java}}/api/ja/obserwowani/3
+
+### Przestań obserwować autora o ID 3: 204
+DELETE {{java}}/api/ja/obserwowani/3
+
+### Obserwuj tag "java": 204
+PUT {{java}}/api/ja/tagi/java
+
+### Zgłoś komentarz (blogId + komentarzId): 201; drugi raz to samo: 409
+POST {{java}}/api/zgloszenia
+Content-Type: application/json
+
+{"blogId": 1, "komentarzId": 1, "powod": "Spam", "opis": "Test zgłoszenia przez API."}
+
+### Panel administratora bez uprawnień: 403
+GET {{java}}/api/zgloszenia
+
+### Wylogowanie JSON: 204
+DELETE {{java}}/api/sesja
+
+### Rejestracja JSON (od razu loguje): 201; zajęty login: 409
+POST {{java}}/api/uzytkownicy
+Content-Type: application/json
+
+{"login": "nowy_autor", "haslo": "dlugie-haslo-123", "nazwaWyswietlana": "Nowy Autor"}
+
+### Wniosek o odblokowanie (konto spamer jest zablokowane w danych testowych): 201
+# Ten sam wniosek drugi raz: 409; konto bez blokady: 400; złe hasło: 401
+POST {{java}}/api/wnioski
+Content-Type: application/json
+
+{"login": "spamer", "haslo": "TU_WPISZ_WLASNE_HASLO", "tresc": "Proszę o odblokowanie, to był jednorazowy błąd."}
+
+
+###############################################################################
+# Panel administratora — zaloguj się kontem z uprawnieniami 2:
+###############################################################################
+
+### Logowanie administratora
+POST {{java}}/api/sesja
+Content-Type: application/json
+
+{"login": "admin", "haslo": "TU_WPISZ_WLASNE_HASLO"}
+
+### Zgłoszenia (najpierw nowe); ?status=0 tylko nowe
+GET {{java}}/api/zgloszenia
+
+### Odrzucenie zgłoszenia: 200; drugi raz: 409
+PUT {{java}}/api/zgloszenia/2
+Content-Type: application/json
+
+{"status": 1}
+
+### Usunięcie (ukrycie) zgłoszonego komentarza: 204 — zgłoszenie dostaje status 2
+DELETE {{java}}/api/komentarze/3
+
+### Ukrycie bloga: 204 — znika z GET /api/blogi
+DELETE {{java}}/api/blogi/6
+
+### Blokada użytkownika o ID 3 do podanego dnia: 200 (data musi być w przyszłości)
+PUT {{java}}/api/uzytkownicy/3/blokada
+Content-Type: application/json
+
+{"do": "2027-06-30", "powod": "Spam w komentarzach"}
+
+### Zdjęcie blokady: 200
+DELETE {{java}}/api/uzytkownicy/3/blokada
+
+### Lista użytkowników z datami blokad (widoczne tylko dla administratora)
+GET {{java}}/api/uzytkownicy?liczba=100
+
+### Wnioski o odblokowanie z historią konta
+GET {{java}}/api/wnioski
+
+### Przyjęcie wniosku (zdejmuje blokadę): 200; {"status": 2} = odrzucenie
+PUT {{java}}/api/wnioski/1
+Content-Type: application/json
+
+{"status": 1}
+
+### Nowy tag: 201; istniejący (bez względu na wielkość liter): 409
+POST {{java}}/api/tagi
+Content-Type: application/json
+
+{"nazwa": "fotografia"}
+
+### Zmiana nazwy tagu (wstaw ID z POST): 200
+PUT {{java}}/api/tagi/8
+Content-Type: application/json
+
+{"nazwa": "zdjecia"}
+
+### Usunięcie tagu: 204
+DELETE {{java}}/api/tagi/8

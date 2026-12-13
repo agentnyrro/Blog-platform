@@ -219,6 +219,29 @@ public class BlogApiRepository {
         }
     }
 
+    /**
+     * Moderacja: ukrywa blog (status 2) i zamyka zgłoszenia bloga oraz jego komentarzy.
+     * Bloga nie kasujemy, żeby historia zgłoszeń zachowała zgłoszoną treść.
+     */
+    public boolean hide(int id) throws SQLException {
+        try (Connection connection = Database.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                int changed;
+                try (PreparedStatement ps = connection.prepareStatement("UPDATE blogi SET status = 2 WHERE id = ?")) {
+                    ps.setInt(1, id);
+                    changed = ps.executeUpdate();
+                }
+                ReportRepository.closeForBlog(connection, id);
+                connection.commit();
+                return changed > 0;
+            } catch (SQLException | RuntimeException ex) {
+                connection.rollback();
+                throw ex;
+            }
+        }
+    }
+
     public boolean update(int id, BlogInput blog) throws SQLException {
         String sql = """
             UPDATE blogi

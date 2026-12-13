@@ -6,6 +6,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -41,6 +42,50 @@ public class TagRepository {
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(map(rs)) : Optional.empty();
             }
+        }
+    }
+
+    /** Nazwa tagu jest porównywana bez rozróżniania wielkości liter (COLLATE NOCASE w tabeli). */
+    public Optional<Tag> findByName(String name) throws SQLException {
+        try (Connection connection = Database.getConnection();
+             PreparedStatement ps = connection.prepareStatement(SELECT_TAGS + " WHERE t.nazwa = ?")) {
+            ps.setString(1, name);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(map(rs)) : Optional.empty();
+            }
+        }
+    }
+
+    /** Zajęta nazwa kończy się SQLException z kodem 19 (UNIQUE). */
+    public int create(String name) throws SQLException {
+        try (Connection connection = Database.getConnection()) {
+            try (PreparedStatement ps = connection.prepareStatement("INSERT INTO tagi (nazwa) VALUES (?)")) {
+                ps.setString(1, name);
+                ps.executeUpdate();
+            }
+            try (Statement st = connection.createStatement();
+                 ResultSet rs = st.executeQuery("SELECT last_insert_rowid()")) {
+                if (!rs.next()) throw new SQLException("Brak identyfikatora nowego tagu");
+                return rs.getInt(1);
+            }
+        }
+    }
+
+    public boolean rename(int id, String name) throws SQLException {
+        try (Connection connection = Database.getConnection();
+             PreparedStatement ps = connection.prepareStatement("UPDATE tagi SET nazwa = ? WHERE id = ?")) {
+            ps.setString(1, name);
+            ps.setInt(2, id);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /** Usunięcie tagu usuwa też jego przypisania do blogów i obserwacje (ON DELETE CASCADE). */
+    public boolean delete(int id) throws SQLException {
+        try (Connection connection = Database.getConnection();
+             PreparedStatement ps = connection.prepareStatement("DELETE FROM tagi WHERE id = ?")) {
+            ps.setInt(1, id);
+            return ps.executeUpdate() > 0;
         }
     }
 }

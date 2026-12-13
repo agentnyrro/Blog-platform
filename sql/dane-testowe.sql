@@ -175,3 +175,9 @@ SELECT u.id, 'To był mój pierwszy komentarz, więcej się nie powtórzy. Prosz
 FROM uzytkownicy u
 WHERE u.login = 'spamer'
   AND NOT EXISTS (SELECT 1 FROM wnioski WHERE uzytkownik_id = u.id);
+
+-- Obserwowane tagi
+INSERT OR IGNORE INTO obserwowane_tagi (uzytkownik_id, tag_id)
+SELECT u.id, t.id FROM uzytkownicy u, tagi t
+WHERE (u.login = 'dominik' AND t.nazwa IN ('java', 'sport'))
+   OR (u.login = 'piotrek' AND t.nazwa = 'podroze');

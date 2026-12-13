@@ -5,7 +5,6 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import pk.wieik.ti.repository.UserRepository;
 
 import java.io.IOException;
@@ -35,26 +34,15 @@ public class RegisterServlet extends HttpServlet {
         }
 
         try {
-            // Usunięcie poprzedniej sesji
-            HttpSession previous = request.getSession(false);
-            if (previous != null) {
-                previous.invalidate();
-            }
+            // Nowe konto może od razu pisać blogi (poziom 1)
+            int id = users.createUser(login, password, UserRepository.NEW_ACCOUNT_LEVEL);
 
-            // Nowe konto to uprawnienia 0 (zwykły ziutek)
-            users.createUser(login, password, 0);
-
-            // Automatyczne logowanie
-            var user = users.authenticate(login, password);
+            // Automatyczne logowanie; sesję wymieniamy dopiero po udanym utworzeniu konta
+            var user = users.findAccount(id);
             if (user.isEmpty()) {
                 throw new ServletException("Nie udało się zalogować po rejestracji");
             }
-
-            HttpSession session = request.getSession(true);
-            session.setAttribute("userId", user.get().id());
-            session.setAttribute("login", user.get().login());
-            session.setAttribute("uprawnienia", user.get().uprawnienia());
-            session.setMaxInactiveInterval(20 * 60);
+            Auth.startSession(request, user.get());
 
             response.sendRedirect(request.getContextPath() + "/blogi");
         } catch (IllegalArgumentException ex) {

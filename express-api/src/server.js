@@ -112,6 +112,13 @@ async function main() {
       if (!user || !(await verifyPassword(password, user.haslo))) {
         return res.status(401).json({ blad: 'Niepoprawny login lub hasło' });
       }
+      if (user.blokadaDo) {
+        return res.status(403).json({
+          blad: `Konto jest zablokowane do ${user.blokadaDo.slice(0, 10)}. Powód: ${user.powodBlokady}`,
+          blokadaDo: user.blokadaDo,
+          powodBlokady: user.powodBlokady
+        });
+      }
       req.session.regenerate(err => {
         if (err) return next(err);
         req.session.user = {

@@ -12,9 +12,19 @@ import java.util.Map;
 import java.util.Optional;
 
 public class AuthorRepository {
+    /**
+     * Profil autora. blokadaDo i powodBlokady są wypełnione tylko przy trwającej blokadzie;
+     * API pokazuje je wyłącznie administratorowi (patrz {@link #withoutBan()}).
+     */
     public record Author(int id, String login, String nazwaWyswietlana, String opis,
                          String dataRejestracji, int liczbaBlogow,
-                         int liczbaObserwujacych, int liczbaObserwowanych) {}
+                         int liczbaObserwujacych, int liczbaObserwowanych,
+                         int uprawnienia, String blokadaDo, String powodBlokady) {
+        public Author withoutBan() {
+            return new Author(id, login, nazwaWyswietlana, opis, dataRejestracji, liczbaBlogow,
+                liczbaObserwujacych, liczbaObserwowanych, uprawnienia, null, null);
+        }
+    }
 
     public record AuthorFilter(String nazwa, Integer minBlogow, String sortuj, boolean malejaco,
                                int strona, int liczba) {}
@@ -35,7 +45,10 @@ public class AuthorRepository {
                    (SELECT COUNT(*) FROM obserwowani o
                      WHERE o.obserwowany_id = u.id) AS liczba_obserwujacych,
                    (SELECT COUNT(*) FROM obserwowani o
-                     WHERE o.obserwujacy_id = u.id) AS liczba_obserwowanych
+                     WHERE o.obserwujacy_id = u.id) AS liczba_obserwowanych,
+                   u.uprawnienia,
+                   CASE WHEN u.blokada_do > datetime('now') THEN u.blokada_do END AS blokada_do,
+                   CASE WHEN u.blokada_do > datetime('now') THEN u.powod_blokady END AS powod_blokady
             FROM uzytkownicy u
         ) a
         """;
@@ -49,7 +62,8 @@ public class AuthorRepository {
             rs.getInt("id"), rs.getString("login"), rs.getString("nazwa_wyswietlana"),
             rs.getString("opis"), rs.getString("data_rejestracji"),
             rs.getInt("liczba_blogow"), rs.getInt("liczba_obserwujacych"),
-            rs.getInt("liczba_obserwowanych")
+            rs.getInt("liczba_obserwowanych"),
+            rs.getInt("uprawnienia"), rs.getString("blokada_do"), rs.getString("powod_blokady")
         );
     }
 
