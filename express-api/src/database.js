@@ -132,6 +132,26 @@ function initializeDatabase() {
       FOREIGN KEY (tag_id) REFERENCES tagi(id)
         ON DELETE CASCADE
     );
+    CREATE TABLE IF NOT EXISTS okladki (
+      blog_id INTEGER PRIMARY KEY,
+      typ TEXT NOT NULL CHECK (typ IN ('image/jpeg', 'image/png')),
+      dane BLOB NOT NULL,
+      szerokosc INTEGER NOT NULL,
+      wysokosc INTEGER NOT NULL,
+      wersja INTEGER NOT NULL,
+      FOREIGN KEY (blog_id) REFERENCES blogi(id)
+      ON DELETE CASCADE
+      );
+    CREATE TABLE IF NOT EXISTS awatary (
+      uzytkownik_id INTEGER PRIMARY KEY,
+      typ TEXT NOT NULL CHECK (typ IN ('image/jpeg', 'image/png')),
+      dane BLOB NOT NULL,
+      szerokosc INTEGER NOT NULL,
+      wysokosc INTEGER NOT NULL,
+      wersja INTEGER NOT NULL,
+      FOREIGN KEY (uzytkownik_id) REFERENCES uzytkownicy(id)
+      ON DELETE CASCADE
+      );
     CREATE INDEX IF NOT EXISTS idx_obserwowane_tagi_tag ON obserwowane_tagi(tag_id);
     CREATE INDEX IF NOT EXISTS idx_wnioski_uzytkownik ON wnioski(uzytkownik_id);
     CREATE INDEX IF NOT EXISTS idx_blogi_autor ON blogi(autor_id);

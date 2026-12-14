@@ -4,7 +4,6 @@ import com.google.gson.JsonObject;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import pk.wieik.ti.repository.FollowRepository;
 import pk.wieik.ti.repository.UserRepository;
 import pk.wieik.ti.repository.UserRepository.Account;
 import pk.wieik.ti.web.ApiSupport.ApiException;
@@ -21,7 +20,6 @@ import java.util.Set;
 @WebServlet("/api/sesja")
 public class LoginApiServlet extends ApiServlet {
     private final UserRepository users = new UserRepository();
-    private final FollowRepository follows = new FollowRepository();
 
     @Override
     protected void post(HttpServletRequest request, HttpServletResponse response, List<String> path)
@@ -38,7 +36,7 @@ public class LoginApiServlet extends ApiServlet {
             throw ApiSupport.banned(account);
         }
         Auth.startSession(request, account);
-        ApiSupport.json(response, 200, SessionApiServlet.me(account, follows));
+        ApiSupport.json(response, 200, SessionApiServlet.me(account));
     }
 
     @Override

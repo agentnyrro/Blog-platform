@@ -5,11 +5,13 @@ import com.google.gson.JsonObject;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import pk.wieik.ti.image.ImageProcessor;
 import pk.wieik.ti.repository.BlogApiRepository;
 import pk.wieik.ti.repository.BlogApiRepository.Blog;
 import pk.wieik.ti.repository.BlogApiRepository.BlogInput;
 import pk.wieik.ti.repository.CommentRepository;
 import pk.wieik.ti.repository.CommentRepository.CommentInfo;
+import pk.wieik.ti.repository.ImageRepository;
 import pk.wieik.ti.repository.UserRepository;
 import pk.wieik.ti.repository.UserRepository.Account;
 
@@ -35,6 +37,7 @@ public class BlogsApiServlet extends ApiServlet {
     private static final Set<String> FIELDS = Set.of("tytul", "wstep", "tresc", "status", "tagi");
     private final BlogApiRepository repository = new BlogApiRepository();
     private final CommentRepository comments = new CommentRepository();
+    private final ImageRepository images = new ImageRepository();
 
     private static List<String> tags(JsonObject obj) {
         JsonElement element = obj.get("tagi");
@@ -84,11 +87,15 @@ public class BlogsApiServlet extends ApiServlet {
             ApiSupport.page(response, repository.findPublished(Filters.blogs(request)));
             return;
         }
-        if (path.size() > 2 || (path.size() == 2 && !path.get(1).equals("komentarze"))) throw noSuchPath();
+        if (path.size() > 2 || (path.size() == 2 && !Set.of("komentarze", "okladka").contains(path.get(1)))) {
+            throw noSuchPath();
+        }
         int id = ApiSupport.id(path.get(0));
         Blog blog = published(id);
         if (path.size() == 1) json(response, 200, blog);
-        else json(response, 200, comments.findByBlog(id));
+        else if (path.get(1).equals("komentarze")) json(response, 200, comments.findByBlog(id));
+        else ApiSupport.image(request, response,
+                    images.cover(id).orElseThrow(() -> notFound("Ten blog nie ma okładki")));
     }
 
     @Override
@@ -130,6 +137,10 @@ public class BlogsApiServlet extends ApiServlet {
     protected void put(HttpServletRequest request, HttpServletResponse response, List<String> path)
             throws IOException, SQLException {
         Account user = ApiSupport.requireUser(request, UserRepository.AUTHOR);
+        if (path.size() == 2 && path.get(1).equals("okladka")) {
+            setCover(request, response, user, ApiSupport.id(path.get(0)));
+            return;
+        }
         if (path.size() != 1) throw badRequest("PUT wymaga ID w adresie /api/blogi/ID");
         int id = ApiSupport.id(path.get(0));
         BlogInput input = readBlog(request);
@@ -140,10 +151,31 @@ public class BlogsApiServlet extends ApiServlet {
         json(response, 200, repository.findById(id).orElseThrow());
     }
 
+    /** Okładka: obrazek w treści żądania (Content-Type: image/...), najwyżej 5 MB → 200 i blog. */
+    private void setCover(HttpServletRequest request, HttpServletResponse response, Account user, int id)
+            throws IOException, SQLException {
+        Blog blog = repository.findById(id).orElseThrow(() -> notFound("Nie znaleziono bloga"));
+        if (blog.autorId() != user.id()) throw forbidden("Okładkę może zmienić tylko autor bloga");
+        if (blog.status() == 2) throw forbidden("Blog został ukryty przez administratora");
+        images.saveCover(id, ImageProcessor.cover(ApiSupport.readImage(request)));
+        json(response, 200, repository.findById(id).orElseThrow());
+    }
+
     /** Moderacja: administrator ukrywa blog (status 2); zgłoszenia bloga zostają zamknięte. */
     @Override
     protected void delete(HttpServletRequest request, HttpServletResponse response, List<String> path)
             throws IOException, SQLException {
+        if (path.size() == 2 && path.get(1).equals("okladka")) {
+            Account user = ApiSupport.requireUser(request, UserRepository.READER);
+            int id = ApiSupport.id(path.get(0));
+            Blog blog = repository.findById(id).orElseThrow(() -> notFound("Nie znaleziono bloga"));
+            if (blog.autorId() != user.id() && !user.admin()) {
+                throw forbidden("Okładkę może usunąć autor bloga albo administrator");
+            }
+            images.deleteCover(id);
+            ApiSupport.noContent(response);
+            return;
+        }
         ApiSupport.requireUser(request, UserRepository.ADMIN);
         if (path.size() != 1) throw noSuchPath();
         int id = ApiSupport.id(path.get(0));

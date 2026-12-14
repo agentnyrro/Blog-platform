@@ -19,10 +19,11 @@ public class AuthorRepository {
     public record Author(int id, String login, String nazwaWyswietlana, String opis,
                          String dataRejestracji, int liczbaBlogow,
                          int liczbaObserwujacych, int liczbaObserwowanych,
-                         int uprawnienia, String blokadaDo, String powodBlokady) {
+                         int uprawnienia, String blokadaDo, String powodBlokady,
+                         Long wersjaAwatara) {
         public Author withoutBan() {
             return new Author(id, login, nazwaWyswietlana, opis, dataRejestracji, liczbaBlogow,
-                liczbaObserwujacych, liczbaObserwowanych, uprawnienia, null, null);
+                    liczbaObserwujacych, liczbaObserwowanych, uprawnienia, null, null, wersjaAwatara);
         }
     }
 
@@ -48,7 +49,8 @@ public class AuthorRepository {
                      WHERE o.obserwujacy_id = u.id) AS liczba_obserwowanych,
                    u.uprawnienia,
                    CASE WHEN u.blokada_do > datetime('now') THEN u.blokada_do END AS blokada_do,
-                   CASE WHEN u.blokada_do > datetime('now') THEN u.powod_blokady END AS powod_blokady
+                   CASE WHEN u.blokada_do > datetime('now') THEN u.powod_blokady END AS powod_blokady,
+                   (SELECT aw.wersja FROM awatary aw WHERE aw.uzytkownik_id = u.id) AS wersja_awatara
             FROM uzytkownicy u
         ) a
         """;
@@ -63,7 +65,8 @@ public class AuthorRepository {
             rs.getString("opis"), rs.getString("data_rejestracji"),
             rs.getInt("liczba_blogow"), rs.getInt("liczba_obserwujacych"),
             rs.getInt("liczba_obserwowanych"),
-            rs.getInt("uprawnienia"), rs.getString("blokada_do"), rs.getString("powod_blokady")
+            rs.getInt("uprawnienia"), rs.getString("blokada_do"), rs.getString("powod_blokady"),
+            rs.getObject("wersja_awatara") == null ? null : rs.getLong("wersja_awatara")
         );
     }
 

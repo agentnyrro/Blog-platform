@@ -12,7 +12,8 @@ const SELECT_BLOGS = `
             FROM blogi_tagi bt JOIN tagi t ON t.id = bt.tag_id
            WHERE bt.blog_id = b.id) AS tagi,
          (SELECT COUNT(*) FROM komentarze k
-           WHERE k.blog_id = b.id AND k.status = 1) AS liczbaKomentarzy
+          WHERE k.blog_id = b.id AND k.status = 1) AS liczbaKomentarzy,
+         (SELECT o.wersja FROM okladki o WHERE o.blog_id = b.id) AS wersjaOkladki
   FROM blogi b
   JOIN uzytkownicy u ON u.id = b.autor_id
 `;

@@ -8,11 +8,15 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import pk.wieik.ti.image.ImageProcessor;
+import pk.wieik.ti.repository.ImageRepository.StoredImage;
 import pk.wieik.ti.repository.Page;
 import pk.wieik.ti.repository.UserRepository;
 import pk.wieik.ti.repository.UserRepository.Account;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.Reader;
 import java.nio.charset.CharacterCodingException;
 import java.sql.SQLException;
@@ -138,6 +142,55 @@ public final class ApiSupport {
         extra.put("blokadaDo", account.blokadaDo());
         extra.put("powodBlokady", account.powodBlokady());
         return new ApiException(403, Auth.banMessage(account), extra);
+    }
+
+    // ---------- obrazki ----------
+
+    /**
+     * Czyta obrazek wysłany jako cała treść żądania PUT (Content-Type: image/...).
+     * Format i tak sprawdza ImageProcessor po zawartości pliku.
+     */
+    public static byte[] readImage(HttpServletRequest request) throws IOException {
+        String type = request.getContentType();
+        if (type == null || !type.toLowerCase(Locale.ROOT).startsWith("image/")) {
+            throw new ApiException(415, "Wyślij obrazek z nagłówkiem Content-Type: image/jpeg, image/png albo image/gif");
+        }
+        if (request.getContentLengthLong() > ImageProcessor.MAX_BYTES) {
+            throw new ApiException(413, "Obrazek może mieć najwyżej 5 MB");
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] chunk = new byte[8192];
+        try (InputStream in = request.getInputStream()) {
+            int n;
+            while ((n = in.read(chunk)) != -1) {
+                if (out.size() + n > ImageProcessor.MAX_BYTES) {
+                    throw new ApiException(413, "Obrazek może mieć najwyżej 5 MB");
+                }
+                out.write(chunk, 0, n);
+            }
+        }
+        return out.toByteArray();
+    }
+
+    /**
+     * Wysyła zapisany obrazek. Adres z ?v=wersja nigdy nie zmienia treści (nowy obrazek = nowa wersja),
+     * więc przeglądarka może go trzymać rok; bez v przeglądarka pyta serwer (ETag → 304).
+     */
+    public static void image(HttpServletRequest request, HttpServletResponse response, StoredImage image)
+            throws IOException {
+        String etag = "\"" + image.wersja() + "\"";
+        response.setHeader("ETag", etag);
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        boolean versioned = String.valueOf(image.wersja()).equals(request.getParameter("v"));
+        response.setHeader("Cache-Control", versioned ? "public, max-age=31536000, immutable" : "no-cache");
+        if (etag.equals(request.getHeader("If-None-Match"))) {
+            response.setStatus(304);
+            return;
+        }
+        response.setStatus(200);
+        response.setContentType(image.typ());
+        response.setContentLength(image.dane().length);
+        response.getOutputStream().write(image.dane());
     }
 
     // ---------- treść żądania (JSON) ----------

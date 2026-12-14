@@ -7,7 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import pk.wieik.ti.repository.AuthorRepository;
 import pk.wieik.ti.repository.AuthorRepository.Author;
 import pk.wieik.ti.repository.BlogApiRepository;
-import pk.wieik.ti.repository.FollowRepository;
+import pk.wieik.ti.repository.ImageRepository;
 import pk.wieik.ti.repository.Page;
 import pk.wieik.ti.repository.UserRepository;
 import pk.wieik.ti.repository.UserRepository.Account;
@@ -34,7 +34,7 @@ public class UsersApiServlet extends ApiServlet {
     private final AuthorRepository authors = new AuthorRepository();
     private final BlogApiRepository blogs = new BlogApiRepository();
     private final UserRepository users = new UserRepository();
-    private final FollowRepository follows = new FollowRepository();
+    private final ImageRepository images = new ImageRepository();
 
     /** Data i powód blokady widzi tylko administrator. */
     private static boolean isAdmin(HttpServletRequest request) throws SQLException {
@@ -55,11 +55,15 @@ public class UsersApiServlet extends ApiServlet {
                 page.dane().stream().map(a -> visible(a, admin)).toList(), page.lacznie()));
             return;
         }
-        if (path.size() > 2 || (path.size() == 2 && !path.get(1).equals("blogi"))) throw noSuchPath();
+        if (path.size() > 2 || (path.size() == 2 && !Set.of("blogi", "awatar").contains(path.get(1)))) {
+            throw noSuchPath();
+        }
         int id = ApiSupport.id(path.get(0));
         Author author = authors.findById(id).orElseThrow(() -> notFound("Nie znaleziono użytkownika"));
         if (path.size() == 1) ApiSupport.json(response, 200, visible(author, admin));
-        else ApiSupport.page(response, blogs.findPublished(Filters.blogs(request, null, id)));
+        else if (path.get(1).equals("blogi")) ApiSupport.page(response, blogs.findPublished(Filters.blogs(request, null, id)));
+        else ApiSupport.image(request, response,
+        images.avatar(id).orElseThrow(() -> notFound("Ten użytkownik nie ma awatara")));
     }
 
     /** Rejestracja: {"login","haslo","nazwaWyswietlana"?} → 201 i od razu zalogowana sesja. */
@@ -88,7 +92,7 @@ public class UsersApiServlet extends ApiServlet {
         Account account = users.findAccount(id).orElseThrow(() -> new SQLException("Brak nowego konta"));
         Auth.startSession(request, account);
         response.setHeader("Location", request.getContextPath() + "/api/uzytkownicy/" + id);
-        ApiSupport.json(response, 201, SessionApiServlet.me(account, follows));
+        ApiSupport.json(response, 201, SessionApiServlet.me(account));
     }
 
     /** Nałożenie blokady: {"do":"RRRR-MM-DD","powod":"..."}; blokada trwa do początku tego dnia (UTC). */
@@ -116,11 +120,18 @@ public class UsersApiServlet extends ApiServlet {
         ApiSupport.json(response, 200, authors.findById(target.id()).orElseThrow());
     }
 
-    /** Zdjęcie blokady przez administratora. */
+    /** Zdjęcie blokady albo (moderacja) usunięcie awatara przez administratora. */
     @Override
     protected void delete(HttpServletRequest request, HttpServletResponse response, List<String> path)
             throws IOException, SQLException {
         ApiSupport.requireUser(request, UserRepository.ADMIN);
+        if (path.size() == 2 && path.get(1).equals("awatar")) {
+            int id = ApiSupport.id(path.get(0));
+            if (authors.findById(id).isEmpty()) throw notFound("Nie znaleziono użytkownika");
+            images.deleteAvatar(id);
+            ApiSupport.noContent(response);
+            return;
+        }
         Author target = banTarget(path);
         users.unban(target.id());
         ApiSupport.json(response, 200, authors.findById(target.id()).orElseThrow());

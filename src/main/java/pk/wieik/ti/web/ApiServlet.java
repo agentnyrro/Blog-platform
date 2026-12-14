@@ -57,6 +57,9 @@ public abstract class ApiServlet extends HttpServlet {
             ApiSupport.json(response, ex.status, ex.body);
         } catch (IllegalArgumentException ex) {
             ApiSupport.error(response, 400, ex.getMessage());
+        } catch (IllegalStateException ex) {
+            getServletContext().log("Błąd w " + request.getMethod() + " " + request.getRequestURI(), ex);
+            ApiSupport.error(response, 500, "Wewnętrzny błąd serwera");
         } catch (SQLException ex) {
             if (ex.getErrorCode() == 19) { // SQLite: naruszenie ograniczeń (UNIQUE, CHECK, klucz obcy)
                 ApiSupport.error(response, 400, "Dane naruszają ograniczenia bazy danych");

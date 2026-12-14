@@ -18,7 +18,7 @@ public class BlogApiRepository {
     public record Blog(int id, int autorId, String autor, String autorNazwa,
                        String tytul, String wstep, String tresc, int status,
                        String dataUtworzenia, String dataPublikacji, String dataAktualizacji,
-                       List<String> tagi, int liczbaKomentarzy) {}
+                       List<String> tagi, int liczbaKomentarzy, Long wersjaOkladki) {}
 
     public record BlogInput(String tytul, String wstep, String tresc, int status, List<String> tagi) {}
 
@@ -44,7 +44,8 @@ public class BlogApiRepository {
                   FROM blogi_tagi bt JOIN tagi t ON t.id = bt.tag_id
                  WHERE bt.blog_id = b.id) AS tagi,
                (SELECT COUNT(*) FROM komentarze k
-                 WHERE k.blog_id = b.id AND k.status = 1) AS liczba_komentarzy
+                 WHERE k.blog_id = b.id AND k.status = 1) AS liczba_komentarzy,
+               (SELECT o.wersja FROM okladki o WHERE o.blog_id = b.id) AS wersja_okladki
         FROM blogi b
         JOIN uzytkownicy u ON u.id = b.autor_id
         """;
@@ -62,7 +63,8 @@ public class BlogApiRepository {
             rs.getString("data_utworzenia"), rs.getString("data_publikacji"),
             rs.getString("data_aktualizacji"),
             List.of(GSON.fromJson(rs.getString("tagi"), String[].class)),
-            rs.getInt("liczba_komentarzy")
+            rs.getInt("liczba_komentarzy"),
+            rs.getObject("wersja_okladki") == null ? null : rs.getLong("wersja_okladki")
         );
     }
 
