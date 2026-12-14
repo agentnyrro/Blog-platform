@@ -25,10 +25,7 @@ import static pk.wieik.ti.web.ApiSupport.conflict;
 import static pk.wieik.ti.web.ApiSupport.forbidden;
 import static pk.wieik.ti.web.ApiSupport.notFound;
 
-/**
- * GET /api/uzytkownicy, GET /api/uzytkownicy/{id}, GET /api/uzytkownicy/{id}/blogi,
- * POST /api/uzytkownicy (rejestracja), PUT/DELETE /api/uzytkownicy/{id}/blokada (administrator).
- */
+
 @WebServlet("/api/uzytkownicy/*")
 public class UsersApiServlet extends ApiServlet {
     private final AuthorRepository authors = new AuthorRepository();

@@ -15,11 +15,7 @@ import java.util.List;
 import static pk.wieik.ti.web.ApiSupport.forbidden;
 import static pk.wieik.ti.web.ApiSupport.notFound;
 
-/**
- * GET /api/komentarze/{id} — pojedynczy widoczny komentarz.
- * DELETE /api/komentarze/{id} — usunięcie (ukrycie) przez autora komentarza albo administratora.
- * Nowe komentarze dodaje się przez POST /api/blogi/{id}/komentarze.
- */
+
 @WebServlet("/api/komentarze/*")
 public class CommentsApiServlet extends ApiServlet {
     private final CommentRepository comments = new CommentRepository();

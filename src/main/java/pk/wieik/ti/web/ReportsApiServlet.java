@@ -22,12 +22,7 @@ import static pk.wieik.ti.web.ApiSupport.badRequest;
 import static pk.wieik.ti.web.ApiSupport.conflict;
 import static pk.wieik.ti.web.ApiSupport.notFound;
 
-/**
- * POST /api/zgloszenia — zgłoszenie bloga lub komentarza (każdy zalogowany).
- * GET /api/zgloszenia[?status=0|1|2], GET /api/zgloszenia/{id} — lista dla administratora.
- * PUT /api/zgloszenia/{id} {"status":1} — odrzucenie zgłoszenia przez administratora.
- * Status 2 (treść usunięta) ustawia się sam po DELETE bloga albo komentarza.
- */
+
 @WebServlet("/api/zgloszenia/*")
 public class ReportsApiServlet extends ApiServlet {
     private final ReportRepository reports = new ReportRepository();

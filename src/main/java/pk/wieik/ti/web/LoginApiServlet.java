@@ -13,10 +13,7 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Set;
 
-/**
- * POST /api/sesja {"login","haslo"} — logowanie (200 + dane jak w /api/ja, 401, 403 przy blokadzie).
- * DELETE /api/sesja — wylogowanie (204).
- */
+
 @WebServlet("/api/sesja")
 public class LoginApiServlet extends ApiServlet {
     private final UserRepository users = new UserRepository();

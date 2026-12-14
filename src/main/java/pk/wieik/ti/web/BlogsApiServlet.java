@@ -26,11 +26,7 @@ import static pk.wieik.ti.web.ApiSupport.forbidden;
 import static pk.wieik.ti.web.ApiSupport.json;
 import static pk.wieik.ti.web.ApiSupport.notFound;
 
-/**
- * GET /api/blogi, GET /api/blogi/{id}, GET /api/blogi/{id}/komentarze,
- * POST /api/blogi, PUT /api/blogi/{id}, POST /api/blogi/{id}/komentarze,
- * DELETE /api/blogi/{id} (administrator: ukrycie bloga).
- */
+
 @WebServlet("/api/blogi/*")
 public class BlogsApiServlet extends ApiServlet {
     private static final int MAX_TAGS = 10;

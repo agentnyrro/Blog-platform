@@ -18,12 +18,7 @@ import java.util.List;
 import static pk.wieik.ti.web.ApiSupport.badRequest;
 import static pk.wieik.ti.web.ApiSupport.notFound;
 
-/**
- * GET /api/ja — zalogowany użytkownik z listami obserwowanych (401, gdy nikt nie jest zalogowany).
- * PUT/DELETE /api/ja/obserwowani/{id} — obserwowanie autora.
- * PUT/DELETE /api/ja/tagi/{nazwa} — obserwowanie tagu.
- * PUT/DELETE /api/ja/awatar — własny awatar (PUT: obrazek w treści żądania, Content-Type: image/...).
- */
+
 @WebServlet({"/api/ja", "/api/ja/*"})
 public class SessionApiServlet extends ApiServlet {
     private static final FollowRepository FOLLOWS = new FollowRepository();

@@ -9,10 +9,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
 
-/**
- * Wspólna baza servletów REST API. Podklasy nadpisują get/post/put/delete i rzucają
- * ApiException (albo IllegalArgumentException = 400); tutaj błędy zamieniane są na JSON.
- */
+
 public abstract class ApiServlet extends HttpServlet {
 
     protected void get(HttpServletRequest request, HttpServletResponse response, List<String> path)

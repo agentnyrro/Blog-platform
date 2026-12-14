@@ -20,10 +20,7 @@ import static pk.wieik.ti.web.ApiSupport.conflict;
 import static pk.wieik.ti.web.ApiSupport.json;
 import static pk.wieik.ti.web.ApiSupport.notFound;
 
-/**
- * GET /api/tagi, GET /api/tagi/{id}, GET /api/tagi/{id}/blogi,
- * POST /api/tagi, PUT /api/tagi/{id}, DELETE /api/tagi/{id} (administrator).
- */
+
 @WebServlet("/api/tagi/*")
 public class TagsApiServlet extends ApiServlet {
     public static final int MAX_NAME = 30;

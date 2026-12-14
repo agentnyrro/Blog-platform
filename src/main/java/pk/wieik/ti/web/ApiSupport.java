@@ -117,11 +117,7 @@ public final class ApiSupport {
         return account;
     }
 
-    /**
-     * Wymaga zalogowania i poziomu co najmniej minLevel. Uprawnienia i blokada są czytane
-     * z bazy przy każdym żądaniu, więc decyzje administratora działają od razu.
-     * Zablokowane konto zostaje wylogowane (403 z datą i powodem blokady).
-     */
+
     public static Account requireUser(HttpServletRequest request, int minLevel) throws SQLException {
         Account account = currentUser(request)
             .orElseThrow(() -> new ApiException(401, "Najpierw zaloguj się"));
@@ -144,12 +140,6 @@ public final class ApiSupport {
         return new ApiException(403, Auth.banMessage(account), extra);
     }
 
-    // ---------- obrazki ----------
-
-    /**
-     * Czyta obrazek wysłany jako cała treść żądania PUT (Content-Type: image/...).
-     * Format i tak sprawdza ImageProcessor po zawartości pliku.
-     */
     public static byte[] readImage(HttpServletRequest request) throws IOException {
         String type = request.getContentType();
         if (type == null || !type.toLowerCase(Locale.ROOT).startsWith("image/")) {
@@ -172,10 +162,6 @@ public final class ApiSupport {
         return out.toByteArray();
     }
 
-    /**
-     * Wysyła zapisany obrazek. Adres z ?v=wersja nigdy nie zmienia treści (nowy obrazek = nowa wersja),
-     * więc przeglądarka może go trzymać rok; bez v przeglądarka pyta serwer (ETag → 304).
-     */
     public static void image(HttpServletRequest request, HttpServletResponse response, StoredImage image)
             throws IOException {
         String etag = "\"" + image.wersja() + "\"";
@@ -193,9 +179,7 @@ public final class ApiSupport {
         response.getOutputStream().write(image.dane());
     }
 
-    // ---------- treść żądania (JSON) ----------
 
-    /** Czyta obiekt JSON (415 bez application/json, 413 powyżej 32 KiB, 400 przy błędnej składni). */
     public static JsonObject readJson(HttpServletRequest request) throws IOException {
         String type = request.getContentType();
         if (type == null || !type.toLowerCase(Locale.ROOT).split(";", 2)[0]

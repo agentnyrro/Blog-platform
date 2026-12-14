@@ -17,11 +17,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Iterator;
 
-/**
- * Przygotowuje wgrane obrazki do zapisu w bazie. Obrazek jest zawsze dekodowany i kodowany
- * od nowa (JPEG albo PNG), więc w bazie nie zostają metadane (np. położenie GPS ze zdjęć)
- * ani nic, co ktoś mógł dokleić do pliku.
- */
+
 public final class ImageProcessor {
     public static final int MAX_BYTES = 5 * 1024 * 1024;
     /** Limit sprawdzany przed dekodowaniem, żeby mały plik nie zajął gigabajtów pamięci. */
@@ -121,13 +117,7 @@ public final class ImageProcessor {
         if (format == Format.JPEG) image = orient(image, jpegOrientation(input));
         return new Source(image, format != Format.JPEG && image.getColorModel().hasAlpha());
     }
-
-    // ---------- orientacja zdjęć z aparatu (EXIF) ----------
-
-    /**
-     * Wartość znacznika Orientation (1–8) z segmentu EXIF pliku JPEG; 1, gdy go nie ma.
-     * Telefony często zapisują zdjęcie "na boku" i tylko oznaczają, jak je obrócić.
-     */
+    
     static int jpegOrientation(byte[] d) {
         int i = 2; // za znacznikiem SOI (FF D8)
         while (i + 4 <= d.length) {
